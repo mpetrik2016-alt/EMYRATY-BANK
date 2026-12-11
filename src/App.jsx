@@ -103,6 +103,8 @@ function AuthScreen({ onAuthenticated, databaseWarning }) {
               <label className="field">
                 <span>Zákaznické ID nebo e-mail</span>
                 <input
+                  id="login-identifier"
+                  name="identifier"
                   value={login.identifier}
                   onChange={(event) => setLogin({ ...login, identifier: event.target.value })}
                   placeholder="např. 2026-000123"
@@ -113,6 +115,8 @@ function AuthScreen({ onAuthenticated, databaseWarning }) {
               <label className="field">
                 <span>PIN</span>
                 <input
+                  id="login-pin"
+                  name="pin"
                   value={login.pin}
                   onChange={(event) => setLogin({ ...login, pin: event.target.value.replace(/\D/g, '') })}
                   placeholder="••••"
@@ -129,6 +133,8 @@ function AuthScreen({ onAuthenticated, databaseWarning }) {
               <label className="field">
                 <span>Jméno a příjmení</span>
                 <input
+                  id="full-name"
+                  name="fullName"
                   value={register.fullName}
                   onChange={(event) => setRegister({ ...register, fullName: event.target.value })}
                   placeholder="Jan Novák"
@@ -139,6 +145,8 @@ function AuthScreen({ onAuthenticated, databaseWarning }) {
               <label className="field">
                 <span>E-mail</span>
                 <input
+                  id="email"
+                  name="email"
                   value={register.email}
                   onChange={(event) => setRegister({ ...register, email: event.target.value })}
                   placeholder="jan.novak@email.cz"
@@ -151,6 +159,8 @@ function AuthScreen({ onAuthenticated, databaseWarning }) {
                 <label className="field">
                   <span>PIN (4–6 číslic)</span>
                   <input
+                    id="pin"
+                    name="pin"
                     value={register.pin}
                     onChange={(event) => setRegister({ ...register, pin: event.target.value.replace(/\D/g, '') })}
                     placeholder="••••"
@@ -164,6 +174,8 @@ function AuthScreen({ onAuthenticated, databaseWarning }) {
                 <label className="field">
                   <span>PIN znovu</span>
                   <input
+                    id="pin-again"
+                    name="pinAgain"
                     value={register.pinAgain}
                     onChange={(event) =>
                       setRegister({ ...register, pinAgain: event.target.value.replace(/\D/g, '') })

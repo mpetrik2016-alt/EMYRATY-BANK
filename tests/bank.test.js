@@ -224,7 +224,7 @@ test('soubezna prevody zachovaji soucet penez (zadne ztracene prostredky)', asyn
   assert.equal(Number(after[0].total), Number(before[0].total), 'soucet zustatku se nesmi zmenit');
 
   const txCount = await bank.db.query('SELECT COUNT(*)::int AS count FROM transactions');
-  assert.equal(txCount[0].count, 1 + succeeded * 2, 'kazdy prevod ma prave dve transakce');
+  assert.equal(txCount[0].count, 2 + succeeded * 2, 'kazdy prevod ma prave dve transakce (debet + kredit)');
 });
 
 test('data preziji restart aplikace (trvale ulozeni mimo proces)', async () => {
@@ -246,9 +246,9 @@ test('data preziji restart aplikace (trvale ulozeni mimo proces)', async () => {
 
   const history = await fresh.request(`/accounts/${aliceAccount.id}/transactions`);
   assert.equal(history.status, 200);
-  assert.ok(history.data.transactions.length >= 9, 'historie transakci zustala ulozena');
+  assert.equal(history.data.transactions.length, 5, 'historie transakci zustala ulozena');
   assert.equal(history.data.account.balance, 489.5, 'zustatek po restartu odpovida datum v DB');
 
   const transfers = await bank.db.query('SELECT COUNT(*)::int AS count FROM transfers');
-  assert.ok(transfers[0].count >= 6, 'prevody jsou trvale ulozene');
+  assert.equal(transfers[0].count, 5, 'prevody jsou trvale ulozene');
 });

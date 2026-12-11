@@ -23,8 +23,7 @@ if (!db && process.env.PGLITE_PATH) {
 
 if (!db) {
   console.warn(
-    '[start] DATABASE_URL neni nastavena - aplikace bezi, ale ucty a prevody vyzaduji trvalou databazi (PostgreSQL).',
-  );trvalou cloudovou databazi.',
+    '[start] DATABASE_URL neni nastavena - aplikace bezi, ale ucty a prevody vyzaduji trvalou cloudovou databazi (PostgreSQL).',
   );
 } else {
   console.log(`[start] databaze pripojena (driver=${db.driver}, persistent=${db.persistent})`);

@@ -204,13 +204,18 @@ test('soubezna prevody zachovaji soucet penez (zadne ztracene prostredky)', asyn
     Array.from({ length: 6 }, () =>
       bob.request('/transfers', {
         method: 'POST',
-        body: { fromAccountId: bobAccount.id, toAccountNumber: aliceAccount.accountNumber, amount: '30' },
+        body: { fromAccountId: bobAccount.id, toAccountNumber: aliceAccount.accountNumber, amount: '60' },
       }),
     ),
   );
 
   const succeeded = results.filter((result) => result.status === 201).length;
-  assert.equal(succeeded, 5, 'pet z sesti prevodu ma projit, sesty narazi na nedostatek prostredku');
+  assert.equal(succeeded, 4, 'ctyri prevody po 60 Kc se vejdou do zustatku 250,50 Kc, dalsi musi selhat');
+  assert.equal(
+    results.filter((result) => result.status === 422).length,
+    2,
+    'zbyle prevody skonci nedostatkem prostredku',
+  );
 
   const after = await bank.db.query(
     'SELECT (SELECT balance_cents FROM accounts WHERE id = $1)::bigint + (SELECT balance_cents FROM accounts WHERE id = $2)::bigint AS total',
@@ -241,8 +246,8 @@ test('data preziji restart aplikace (trvale ulozeni mimo proces)', async () => {
 
   const history = await fresh.request(`/accounts/${aliceAccount.id}/transactions`);
   assert.equal(history.status, 200);
-  assert.ok(history.data.transactions.length >= 6, 'historie transakci zustala ulozena');
-  assert.equal(history.data.account.balance, 399.5, 'zustatek po restartu odpovida datum v DB');
+  assert.ok(history.data.transactions.length >= 9, 'historie transakci zustala ulozena');
+  assert.equal(history.data.account.balance, 489.5, 'zustatek po restartu odpovida datum v DB');
 
   const transfers = await bank.db.query('SELECT COUNT(*)::int AS count FROM transfers');
   assert.ok(transfers[0].count >= 6, 'prevody jsou trvale ulozene');

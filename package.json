@@ -1,0 +1,27 @@
+{
+  "name": "emyraty-bank",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "EMYRATY BANK - bankovni aplikace s trvalou cloudovou databazi (Postgres)",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "node server/index.js",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.16.3",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.14",
+    "@vitejs/plugin-react": "^5.0.4",
+    "vite": "^7.1.9"
+  }
+}

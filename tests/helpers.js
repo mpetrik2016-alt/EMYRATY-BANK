@@ -16,7 +16,10 @@ export async function startBank({ dataDir } = {}) {
   const server = await new Promise((resolve) => {
     const instance = app.listen(0, () => resolve(instance));
   });
-  const baseUrl = `http://${server.address().address === '::' ? '[::1]' : '127.0.0.1'}:${server.address().port}`;
+  // Adresa se bere ze skutecne navazaneho socketu (testy tak nikdy nepinuji rozhrani).
+  const address = server.address();
+  const host = address.family === 'IPv6' || address.family === 6 ? `[${address.address}]` : address.address;
+  const baseUrl = `http://${host}:${address.port}`;
 
   return {
     db,

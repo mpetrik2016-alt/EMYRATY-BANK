@@ -240,54 +240,26 @@ export function createApp({ db, staticDir = DEFAULT_STATIC_DIR } = {}) {
             throw error;
           }
 
-          let customer = null;
-          for (let attempt = 0; attempt < 5 && !customer; attempt += 1) {
-            try {
-              const rows = await tx.query(
-                `INSERT INTO customers (customer_no, full_name, email, pin_hash)
-                 VALUES ($1, $2, $3, $4)
-                 RETURNING id, customer_no, full_name, email, created_at`,
-                [generateCustomerNo(), fullName, email, pinHash],
-              );
-              customer = rows[0];
-            } catch (err) {
-              if (err.code === '23505' && String(err.detail || err.constraint || '').includes('customer_no')) {
-                continue;
-              }
-              throw err;
-            }
-          }
-          if (!customer) {
-            const error = new Error('Nepodařilo se vytvořit zákaznické ID, zkuste to znovu.');
-            error.status = 500;
-            throw error;
-          }
+          const rows = await tx.query(
+            `INSERT INTO customers (customer_no, full_name, email, pin_hash)
+             VALUES ($1, $2, $3, $4)
+             RETURNING id, customer_no, full_name, email, created_at`,
+            [generateCustomerNo(), fullName, email, pinHash],
+          );
+          const customer = rows[0];
 
-          let account = null;
-          for (let attempt = 0; attempt < 5 && !account; attempt += 1) {
-            try {
-              const rows = await tx.query(
-                `INSERT INTO accounts (customer_id, account_number, currency, balance_cents)
-                 VALUES ($1, $2, 'CZK', 0)
-                 RETURNING id, account_number, currency, balance_cents`,
-                [customer.id, generateAccountNumber()],
-              );
-              account = rows[0];
-            } catch (err) {
-              if (err.code === '23505') continue;
-              throw err;
-            }
-          }
-          if (!account) {
-            const error = new Error('Nepodařilo se vytvořit číslo účtu, zkuste to znovu.');
-            error.status = 500;
-            throw error;
-          }
+          const accountRows = await tx.query(
+            `INSERT INTO accounts (customer_id, account_number, currency, balance_cents)
+             VALUES ($1, $2, 'CZK', 0)
+             RETURNING id, account_number, currency, balance_cents`,
+            [customer.id, generateAccountNumber()],
+          );
+          const account = accountRows[0];
 
           await tx.query(
             `INSERT INTO sessions (customer_id, token_hash, expires_at)
-             VALUES ($1, $2, now() + ($3 || ' days')::interval)`,
-            [customer.id, hashToken(token), String(SESSION_DAYS)],
+             VALUES ($1, $2, now() + ($3::int * interval '1 day'))`,
+            [customer.id, hashToken(token), SESSION_DAYS],
           );
 
           return { customer, account };
@@ -300,6 +272,9 @@ export function createApp({ db, staticDir = DEFAULT_STATIC_DIR } = {}) {
         });
       } catch (err) {
         if (err.status) return res.status(err.status).json({ error: err.message });
+        if (err.code === '23505') {
+          return res.status(409).json({ error: 'Účet s tímto e-mailem už existuje.' });
+        }
         throw err;
       }
     }),
@@ -343,9 +318,9 @@ export function createApp({ db, staticDir = DEFAULT_STATIC_DIR } = {}) {
         await db.query(
           `UPDATE customers
               SET pin_failed_attempts = $1,
-                  pin_locked_until = CASE WHEN $2 THEN now() + ($3 || ' minutes')::interval ELSE pin_locked_until END
+                  pin_locked_until = CASE WHEN $2 THEN now() + ($3::int * interval '1 minute') ELSE pin_locked_until END
             WHERE id = $4`,
-          [locked ? 0 : attempts, locked, String(LOCK_MINUTES), customer.id],
+          [locked ? 0 : attempts, locked, LOCK_MINUTES, customer.id],
         );
         return res.status(401).json(
           locked
@@ -361,8 +336,8 @@ export function createApp({ db, staticDir = DEFAULT_STATIC_DIR } = {}) {
         ]);
         await tx.query(
           `INSERT INTO sessions (customer_id, token_hash, expires_at)
-           VALUES ($1, $2, now() + ($3 || ' days')::interval)`,
-          [customer.id, hashToken(token), String(SESSION_DAYS)],
+           VALUES ($1, $2, now() + ($3::int * interval '1 day'))`,
+          [customer.id, hashToken(token), SESSION_DAYS],
         );
       });
 

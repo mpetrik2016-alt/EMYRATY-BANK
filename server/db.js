@@ -96,6 +96,8 @@ async function createPgDatabase({ connectionString, caCert, max = 5 }) {
 async function createPgliteDatabase({ pglitePath }) {
   const { PGlite } = await import('@electric-sql/pglite');
   const lite = new PGlite(pglitePath);
+  // PGlite ma jedno spojeni - transakce serializujeme, aby se neprekryvaly.
+  let queue = Promise.resolve();
 
   const db = {
     driver: 'pglite',
@@ -107,14 +109,19 @@ async function createPgliteDatabase({ pglitePath }) {
     async exec(sql) {
       await lite.exec(sql);
     },
-    async transaction(fn) {
-      return lite.transaction(async (tx) =>
-        fn({
-          query: async (text, params = []) => (await tx.query(text, params)).rows,
-        }),
+    transaction(fn) {
+      const run = queue.then(() =>
+        lite.transaction(async (tx) =>
+          fn({
+            query: async (text, params = []) => (await tx.query(text, params)).rows,
+          }),
+        ),
       );
+      queue = run.catch(() => {});
+      return run;
     },
     async close() {
+      await queue;
       await lite.close();
     },
   };

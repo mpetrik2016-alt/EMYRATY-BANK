@@ -11,9 +11,20 @@ try {
   db = null;
 }
 
+if (!db && process.env.PGLITE_PATH) {
+  try {
+    db = await createDatabase({ pglitePath: process.env.PGLITE_PATH });
+    console.warn('[start] DATABASE_URL neni nastavena - pouzivam lokalni PGlite v', process.env.PGLITE_PATH);
+  } catch (err) {
+    console.error('[start] lokalni PGlite se nepodarilo spustit:', err.message);
+    db = null;
+  }
+}
+
 if (!db) {
   console.warn(
-    '[start] DATABASE_URL neni nastavena - aplikace bezi, ale ucty a prevody vyzaduji trvalou cloudovou databazi.',
+    '[start] DATABASE_URL neni nastavena - aplikace bezi, ale ucty a prevody vyzaduji trvalou databazi (PostgreSQL).',
+  );trvalou cloudovou databazi.',
   );
 } else {
   console.log(`[start] databaze pripojena (driver=${db.driver}, persistent=${db.persistent})`);
